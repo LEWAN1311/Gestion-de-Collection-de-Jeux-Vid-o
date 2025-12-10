@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion de la collection de jeux</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #4a90e2; --secondary: #f5f6fa; --dark: #2c3e50; --success: #27ae60; --danger: #e74c3c; --warning: #f1c40f; }
+        body { font-family: 'Segoe UI', sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; background-color: #f0f2f5; color: var(--dark); }
+        
+        /* Stats Section */
+        .stats-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
+        .stat-value { font-size: 24px; font-weight: bold; color: var(--primary); margin-top: 10px; }
+
+        /* Main Layout */
+        .main-content { display: grid; grid-template-columns: 350px 1fr; gap: 30px; }
+        
+        /* Form Section */
+        .form-panel { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); height: fit-content; position: sticky; top: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9em; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-submit { background: var(--primary); color: white; }
+        .btn-submit:hover { background: #357abd; }
+        .btn-cancel { background: #95a5a6; color: white; margin-top: 10px; display: none; }
+
+        /* Filter & Export */
+        .toolbar { display: flex; gap: 10px; margin-bottom: 20px; align-items: center; background: white; padding: 15px; border-radius: 10px; }
+        .btn-export { background: var(--success); color: white; width: auto; padding: 10px 20px; }
+
+        /* Game List */
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .game-card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: relative; transition: transform 0.2s; border-left: 5px solid transparent; }
+        .game-card:hover { transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .game-card.favorite { border-left-color: var(--warning); }
+        
+        .card-header { padding: 15px; background: var(--secondary); display: flex; justify-content: space-between; align-items: start; }
+        .card-body { padding: 15px; }
+        .tag { display: inline-block; background: #e1e8ed; padding: 3px 8px; border-radius: 15px; font-size: 0.8em; margin-right: 5px; margin-bottom: 5px; }
+        .meta-score { background: var(--success); color: white; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
+        
+        .card-actions { padding: 15px; border-top: 1px solid #eee; display: flex; gap: 10px; }
+        .btn-icon { background: none; border: 1px solid #ddd; color: #666; padding: 5px 10px; border-radius: 4px; cursor: pointer; width: auto; }
+        .btn-icon:hover { background: #f0f0f0; }
+        .btn-fav.active { color: var(--warning); border-color: var(--warning); }
+        .btn-delete { color: var(--danger); border-color: var(--danger); }
+        .btn-delete:hover { background: #fff5f5; }
+
+        @media (max-width: 768px) { .main-content { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div class="stats-container" id="statsBoard">
+        <div class="stat-card">
+            <div>Total Games</div>
+            <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-card">
+            <div>Total Play Time</div>
+            <div class="stat-value" id="statHours">0h</div>
+        </div>
+        <div class="stat-card">
+            <div>Average Metacritic Score</div>
+            <div class="stat-value" id="statScore">0</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="form-panel">
+            <h2 id="formTitle">Add New Game</h2>
+            <form id="gameForm">
+                <input type="hidden" id="gameId">
+                
+                <div class="form-group">
+                    <label>Game Name (*)</label>
+                    <input type="text" id="titre" required placeholder="Enter game name...">
+                </div>
+
+                <div class="form-group">
+                    <label>Genre (separated by comma)</label>
+                    <input type="text" id="genre" required placeholder="RPG, Action...">
+                </div>
+
+                <div class="form-group">
+                    <label>Platform (separated by comma)</label>
+                    <input type="text" id="plateforme" required placeholder="PC, PS5...">
+                </div>
+
+                <div class="form-group" style="display: flex; gap: 10px;">
+                    <div style="flex:1">
+                        <label>Release Year</label>
+                        <input type="number" id="annee_sortie" min="1970" value="2024">
+                    </div>
+                    <div style="flex:1">
+                        <label>Metacritic Score</label>
+                        <input type="number" id="metacritic_score" min="0" max="100">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Developer</label>
+                    <input type="text" id="developpeur">
+                </div>
+                 <div class="form-group">
+                    <label>Publisher (Editeur)</label>
+                    <input type="text" id="editeur">
+                </div>
+
+                <div class="form-group">
+                    <label>Play time (hours)</label>
+                    <input type="number" id="temps_jeu_heures" min="0" value="0">
+                </div>
+
+                <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="termine" style="width: 20px; height: 20px;">
+                    <label for="termine" style="margin:0">Terminated</label>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">Save Game</button>
+                <button type="button" class="btn-cancel" id="cancelBtn" onclick="resetForm()">Cancel update</button>
+            </form>
+        </div>
+
+        <div>
+            <div class="toolbar">
+                <div style="flex: 1; display: flex; gap: 10px;">
+                    <input type="text" id="filterGenre" placeholder="Filter by genre..." style="max-width: 200px;">
+                    <input type="text" id="filterPlatform" placeholder="Filter by platform..." style="max-width: 200px;">
+                    <button onclick="fetchGames()" style="width: auto; background: var(--dark); color: white;">Search</button>
+                </div>
+                <button onclick="window.location.href='/api/games/export'" class="btn-export">
+                    <i class="fas fa-file-csv"></i> Export CSV
+                </button>
+            </div>
+
+            <div id="gamesList" class="game-grid">
+                <div style="text-align: center; width: 100%;">Loading data...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/games';
+        const STATS_URL = '/api/stats';
+
+        async function loadStats() {
+            try {
+                const res = await fetch(STATS_URL);
+                const stats = await res.json();
+                
+                document.getElementById('statTotal').textContent = stats.totalGames || 0;
+                document.getElementById('statHours').textContent = (stats.totalPlayTime || 0) + 'h';
+                document.getElementById('statScore').textContent = stats.avgMetacritic || 0;
+            } catch (e) { console.error("Error loading stats:", e); }
+        }
+
+        async function fetchGames() {
+            const genre = document.getElementById('filterGenre').value;
+            const platform = document.getElementById('filterPlatform').value;
+
+            console.log(genre, platform);
+            
+            let url = API_URL;
+            const params = new URLSearchParams();
+            if(genre) params.append('genre', genre);
+            if(platform) params.append('plateforme', platform);
+            if(params.toString()) url += `?${params.toString()}`;
+
+            try {
+                const res = await fetch(url);
+                const games = await res.json();
+                renderGames(games);
+                loadStats();
+            } catch (e) { console.error("Error loading games:", e); }
+        }
+
+        function renderGames(games) {
+            const listDiv = document.getElementById('gamesList');
+            listDiv.innerHTML = '';
+
+            if(games.length === 0) {
+                listDiv.innerHTML = '<p>No games found.</p>';
+                return;
+            }
+
+            games.forEach(game => {
+                const tags = game.genre ? game.genre.map(g => `<span class="tag">${g}</span>`).join('') : '';
+                const platforms = game.plateforme ? game.plateforme.join(', ') : '';
+                
+                const card = document.createElement('div');
+                card.className = `game-card ${game.isFavorite ? 'favorite' : ''}`;
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3 style="margin:0">${game.titre}</h3>
+                        ${game.metacritic_score ? `<span class="meta-score">${game.metacritic_score}</span>` : ''}
+                    </div>
+                    <div class="card-body">
+                        <p style="margin-top:0; color:#666;">${game.developpeur || 'N/A'} (${game.annee_sortie})</p>
+                        <div style="margin-bottom:10px">${tags}</div>
+                        <p><i class="fas fa-gamepad"></i> ${platforms}</p>
+                        <p><i class="fas fa-clock"></i> ${game.temps_jeu_heures || 0} hours of play 
+                           ${game.termine ? '<i class="fas fa-check-circle" style="color:var(--success)"></i>' : ''}
+                        </p>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn-icon btn-fav ${game.isFavorite ? 'active' : ''}" onclick="toggleFavorite('${game._id}')" title="Favoris">
+                            <i class="fas fa-star"></i>
+                        </button>
+                        <button class="btn-icon" onclick='editGame(${JSON.stringify(game)})' title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-icon btn-delete" onclick="deleteGame('${game._id}')" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                listDiv.appendChild(card);
+            });
+        }
+
+        document.getElementById('gameForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const id = document.getElementById('gameId').value;
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_URL}/${id}` : API_URL;
+
+            const data = {
+                titre: document.getElementById('titre').value,
+                genre: document.getElementById('genre').value.split(',').map(s => s.trim()),
+                plateforme: document.getElementById('plateforme').value.split(',').map(s => s.trim()),
+                annee_sortie: parseInt(document.getElementById('annee_sortie').value),
+                metacritic_score: parseInt(document.getElementById('metacritic_score').value),
+                developpeur: document.getElementById('developpeur').value,
+                editeur: document.getElementById('editeur').value,
+                temps_jeu_heures: parseInt(document.getElementById('temps_jeu_heures').value),
+                termine: document.getElementById('termine').checked
+            };
+
+            await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            resetForm();
+            fetchGames();
+        });
+
+        async function deleteGame(id) {
+            if(confirm('Are you sure you want to delete this game?')) {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                fetchGames();
+            }
+        }
+
+        async function toggleFavorite(id) {
+            await fetch(`${API_URL}/${id}/favorite`); 
+            fetchGames();
+        }
+
+        function editGame(game) {
+            document.getElementById('formTitle').innerText = 'Update Game';
+            document.getElementById('submitBtn').innerText = 'Save Game';
+            document.getElementById('cancelBtn').style.display = 'block';
+            document.getElementById('submitBtn').style.background = '#f39c12';
+
+            document.getElementById('gameId').value = game._id;
+            document.getElementById('titre').value = game.titre;
+            document.getElementById('genre').value = game.genre.join(', ');
+            document.getElementById('plateforme').value = game.plateforme.join(', ');
+            document.getElementById('annee_sortie').value = game.annee_sortie;
+            document.getElementById('metacritic_score').value = game.metacritic_score;
+            document.getElementById('developpeur').value = game.developpeur || '';
+            document.getElementById('editeur').value = game.editeur || '';
+            document.getElementById('temps_jeu_heures').value = game.temps_jeu_heures;
+            document.getElementById('termine').checked = game.termine;
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('gameForm').reset();
+            document.getElementById('gameId').value = '';
+            document.getElementById('formTitle').innerText = 'Add New Game';
+            document.getElementById('submitBtn').innerText = 'Save Game';
+            document.getElementById('submitBtn').style.background = 'var(--primary)';
+            document.getElementById('cancelBtn').style.display = 'none';
+        }
+
+        fetchGames();
+    </script>
+</body>
+</html>
